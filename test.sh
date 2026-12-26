@@ -9,6 +9,7 @@
 #   - a longer run with generous timing shows no death and every philosopher
 #     ate at least once (no starvation) in both
 #   - the threaded solution is race-free under helgrind
+#   - nothing is printed after the death line, in both
 #   - the process solution leaves no orphaned children or leaked named
 #     semaphores behind after SIGTERM (Ctrl+C-style external stop)
 #   - under timing tight enough that multiple philosophers starve almost
@@ -149,6 +150,29 @@ for _ in 1 2 3 4 5; do
 done
 [[ "$p_single_death_ok" -eq 1 ]] && \
     pass "processes: exactly one death line under simultaneous starvation (5 runs)"
+
+# ── nothing after the death line ───────────────────────────────────────────────
+
+# Timing with no slack and many philosophers, so others are about to print
+# when one dies. A race, so twenty runs each.
+echo
+echo "Checking that nothing is printed after a death (both, x20 runs)..."
+for bin in "$THREADS_BIN" "$PROCS_BIN"; do
+    label="${bin##*/}: the death line is the last line"
+    after=""
+    for _ in $(seq 20); do
+        out=$(timeout 10 "$bin" 40 60 30 30)
+        if [[ "$(tail -n 1 <<<"$out")" != *" died" ]]; then
+            after=$(sed -n '/ died$/,$p' <<<"$out" | head -n 4 | tr '\n' '|')
+            break
+        fi
+    done
+    if [[ -z "$after" && "$out" == *" died"* ]]; then
+        pass "$label"
+    else
+        fail "$label" "got: ${after:-no death line}"
+    fi
+done
 
 # ── must-eat-count: clean finish, exact counts ─────────────────────────────────
 
