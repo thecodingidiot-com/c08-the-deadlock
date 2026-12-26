@@ -16,9 +16,13 @@ static void *watcher(void *arg)
                 printf("%ld %d died\n", get_time_ms() - ctx->start_time,
                     ctx->id);
                 fflush(stdout);
-                sem_post(ctx->print_sem);
+                /* print_sem is not posted again: no sibling prints after
+                 * the death line, and the parent ends them all */
+                _exit(1);
             }
-            _exit(1);
+            /* another philosopher has the death to report: exiting now would
+             * let the parent kill it before its line is out */
+            pause();
         }
         usleep(1000);
     }

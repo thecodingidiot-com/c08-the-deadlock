@@ -96,6 +96,8 @@ POSIX (`pthread.h`, `semaphore.h`), no prior chapter's library required.
   that many times.
 - **No starvation** — over a longer run at generous timing, every
   philosopher eats at least once and nothing dies.
+- **Nothing after the death line** — twenty runs each with many
+  philosophers and no slack in the timing.
 - **Clean external stop** — sending the process-based solution's parent
   `SIGTERM` (the same as Ctrl+C on a real terminal) leaves no orphaned
   philosopher processes running and no named semaphores behind in

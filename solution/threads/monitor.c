@@ -15,8 +15,10 @@ static int check_death(t_data *data)
             printf("%ld %d died\n", get_time_ms() - data->start_time,
                 data->philos[i].id);
             fflush(stdout);
-            pthread_mutex_unlock(&data->print_lock);
+            /* stop before unlocking: a thread waiting for print_lock must
+             * find the flag set, or its line lands after the death */
             stop_simulation(data);
+            pthread_mutex_unlock(&data->print_lock);
             return (1);
         }
         i++;
