@@ -209,6 +209,16 @@ rm -f /dev/shm/sem.tci_philo_* 2>/dev/null
 p_pid=$!
 sleep 3
 kill -TERM "$p_pid" 2>/dev/null
+# a parent whose children never die waits for them for ever: give it 5s
+for _ in $(seq 50); do
+    kill -0 "$p_pid" 2>/dev/null || break
+    sleep 0.1
+done
+p_stopped=1
+if kill -0 "$p_pid" 2>/dev/null; then
+    p_stopped=0
+    kill -KILL "$p_pid" 2>/dev/null
+fi
 wait "$p_pid" 2>/dev/null
 sleep 0.3
 p_ok=1
@@ -231,8 +241,12 @@ else
     pass "processes: no leaked named semaphores after external SIGTERM"
 fi
 
-if pgrep -f "$(realpath "$PROCS_BIN")" >/dev/null 2>&1; then
+# the children carry the parent's command line, as it was typed
+left="$PROCS_BIN 5 1000 200 200"
+if [[ "$p_stopped" -eq 0 ]] || pgrep -f "$left" >/dev/null 2>&1; then
     fail "processes: no orphaned children survive external SIGTERM to the parent"
+    pkill -KILL -f "$left" 2>/dev/null
+    rm -f /dev/shm/sem.tci_philo_* 2>/dev/null
 else
     pass "processes: no orphaned children survive external SIGTERM to the parent"
 fi
